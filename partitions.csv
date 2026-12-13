@@ -1,0 +1,12 @@
+# KSDIY P4/C5 direct-install layout. Factory boots expose the raw app pool.
+# The bootloader maps a selected installed image as OTA_0 for a one-use boot.
+# Name,    Type, SubType, Offset,   Size, Flags
+nvs,       data, nvs,     ,         0x4000,
+otadata,   data, ota,     ,         0x2000,
+phy_init,  data, phy,     ,         0x1000,
+app_index, data, 0x40,    0x18000,  0x2000,
+app_repair,data, 0x41,    0x1A000,  0x1000,
+factory,   app,  factory, 0x20000,  2M,
+app_pool,  data, 0x42,    0x220000, 0xD50000,
+appvault,  data, fat,     0xF70000, 0x80000,
+osp_meta,  data, nvs,     0xFF0000, 0x10000,

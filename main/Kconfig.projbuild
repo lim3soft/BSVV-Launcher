@@ -1,0 +1,7 @@
+menu "BSVV Launcher"
+
+config WIFI_RMT_SOFTAP_SUPPORT
+    bool "Enable C5 hosted soft AP"
+    default y
+
+endmenu

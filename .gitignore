@@ -1,0 +1,11 @@
+build*/
+managed_components/
+sdkconfig.old
+*.pem
+*.key
+*.bin
+*.elf
+*.map
+__pycache__/
+.env*
+main/portal_password.h

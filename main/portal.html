@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>BSVV Launcher — App Library</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#151f30;--line:#31415a;--ink:#f4f7fc;--muted:#afc0d5;--mint:#72edc4;--error:#ffadb4;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}a{color:var(--mint)}
+.wrap{width:min(100% - 32px,1100px);margin:auto}header{border-bottom:1px solid var(--line)}.top{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;font-weight:700}.mark{display:grid;place-items:center;width:40px;height:40px;background:var(--mint);color:#102623;border-radius:12px;font-size:22px}.version{color:var(--muted);font-size:.9rem;white-space:nowrap}
+.intro{padding:28px 0 20px}h1,h2,p{margin:0}h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.04em}h2{font-size:1.2rem}p,small{color:var(--muted)}.intro p{margin-top:4px}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,24px)}.card>p{margin:6px 0 14px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}label{display:block;font-weight:650;margin:12px 0 5px}
+input,select,button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0e1828;padding:8px 12px}
+input,select{width:100%}input[type=file]{border-style:dashed;padding:13px}input::file-selector-button{margin-right:8px;padding:6px 10px;font:inherit;border:0;border-radius:6px;color:var(--ink);background:#263950}
+button{cursor:pointer;font-weight:650}button.primary{background:var(--mint);color:#102623;border-color:transparent}button:disabled{opacity:.47;cursor:default}button:not(:disabled):hover{filter:brightness(1.15)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.install-actions{margin-top:16px}progress{width:100%;accent-color:var(--mint);height:12px;margin-top:12px}.status{margin-top:12px;min-height:24px;overflow-wrap:anywhere;white-space:pre-line}[data-error=true]{color:var(--error)}
+.file{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px}.file small{display:block;overflow-wrap:anywhere}.file label{margin-top:6px}.name{display:flex;align-items:center;gap:8px}.name span{color:var(--muted)}
+ul{padding:0;margin:12px 0;list-style:none}li{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}li strong,li small{display:block}.pager{margin-top:12px}.pager span{color:var(--muted)}.updates{margin-top:16px}.updates summary{cursor:pointer;font-weight:700}.updates details+details{margin-top:12px}.updates button{margin-top:12px}.updates p{margin-top:6px}footer{color:var(--muted);padding:24px 0 32px;font-size:.9rem}
+.app-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.uninstall{color:var(--error)}.credit{color:#ff7900}[hidden]{display:none!important}@media(max-width:730px){.grid{grid-template-columns:1fr}.top{min-height:62px}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="mark">B</span> BSVV Launcher</div><span class="version">v{{VERSION}}</span></div></header>
+<main class="wrap">
+  <div class="intro"><h1>App Library</h1><p>Install ESP32-P4 apps, then select an app on the device to boot it.</p></div>
+  <div class="grid">
+    <section class="card">
+      <h2>Install apps</h2><p>Choose an ESP32-P4 app-only or merged BIN. The SD card keeps the original BIN. To boot, the launcher copies only the app inside it into a temporary flash slot.</p>
+      <form id="installForm">
+        <fieldset id="installFields" style="padding:0;border:0;margin:0;min-width:0">
+          <label for="files">App files</label><input id="files" type="file" multiple accept=".bin,application/octet-stream">
+          <div id="names"></div>
+          <label for="storage">Install to</label><select id="storage"><option value="0">Internal flash</option><option value="1" selected>SD card</option></select>
+        </fieldset>
+        <div class="install-actions"><button id="install" type="submit" class="primary" disabled>Install apps</button></div>
+      </form>
+      <progress id="progress" max="100" value="0" hidden></progress>
+      <p class="status" role="status" id="installStatus"></p>
+    </section>
+    <section class="card">
+      <div class="row"><h2>Installed apps</h2><button id="refresh" type="button">Refresh</button></div>
+      <p class="status" id="libraryStatus" role="status">Loading library…</p>
+      <p id="flashSpace">Reading internal flash space…</p>
+      <p id="tfSpace"></p>
+      <button id="formatTf" type="button" disabled>Format SD card as FAT32</button>
+      <p class="status" id="formatStatus" role="status" hidden></p>
+      <p class="status" id="removeStatus" role="status"></p>
+      <ul id="apps"></ul>
+      <div class="row pager" id="pager" hidden><button id="prev" type="button">Previous</button><span id="pageNumber"></span><button id="next" type="button">Next</button></div>
+    </section>
+  </div>
+  <section class="updates" id="updates">
+    <details class="card"><summary>Update an installed app</summary><p>Choose the app and upload its replacement .bin.</p>
+      <label for="target">App on this page</label><select id="target"></select>
+      <label for="appFile">App update file</label><input id="appFile" type="file" accept=".bin,application/octet-stream">
+      <button id="updateApp" type="button">Update selected app</button><p class="status" id="appStatus" role="status"></p>
+    </details>
+    <details class="card"><summary>Update BSVV Launcher</summary><p>Upload a newer BSVV Launcher app image, then apply it to restart the device.</p>
+      <label for="launcherFile">Launcher update file</label><input id="launcherFile" type="file" accept=".bin,application/octet-stream">
+      <button id="updateLauncher" type="button">Upload launcher update</button>
+      <button id="applyLauncher" type="button">Apply and restart</button><p class="status" id="launcherStatus" role="status"></p>
+    </details>
+  </section>
+  <footer>Developed by <strong class="credit">9W2RAR</strong>, previously known as <strong class="credit">9W3SPY</strong> · BSVV Team</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const files = byId('files'), names = byId('names'), storage = byId('storage');
+const install = byId('install'), installStatus = byId('installStatus'), progress = byId('progress');
+const libraryStatus = byId('libraryStatus'), target = byId('target');
+const pageSize = 20;
+let offset = 0, entries = [], apps = [], tfDetected = false, busy = false, loading = false;
+const selectedStorageReady = () => !!storage.options[storage.selectedIndex] &&
+  !storage.options[storage.selectedIndex].disabled;
+const displaySize = size => (size / 1048576).toFixed(2) + ' MiB';
+const status = (node, message, error = false) => {
+  node.textContent = message;
+  node.dataset.error = error;
+};
+function controls() {
+  install.disabled = busy || loading || !entries.length || !selectedStorageReady();
+  byId('installFields').disabled = busy;
+  byId('refresh').disabled = busy || loading;
+  byId('formatTf').disabled = busy || loading || !tfDetected;
+  byId('updateApp').disabled = busy || loading || !apps.length;
+  byId('updateLauncher').disabled = busy;
+  for (const button of document.querySelectorAll('.uninstall')) button.disabled = busy || loading;
+  byId('applyLauncher').disabled = busy;
+}
+async function request(url, options = {}, timeout = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, {...options, signal: controller.signal, cache: 'no-store'});
+    let result;
+    try { result = await response.json(); }
+    catch { throw new Error('The device returned an invalid response (HTTP ' + response.status + ').'); }
+    if (!response.ok) throw new Error(result.message || 'Request failed (HTTP ' + response.status + ').');
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function refresh(probeTf = false, preferTf = false) {
+  if (loading) return;
+  loading = true;
+  controls();
+  status(libraryStatus, apps.length ? 'Refreshing library…' : 'Loading library…');
+  try {
+    offset = Math.max(0, offset);
+    let library = await request('/api/apps?limit=' + pageSize + '&offset=' + offset + (probeTf ? '&probeTf=1' : ''));
+    if (offset && offset >= library.total) {
+      offset = Math.max(0, Math.floor((library.total - 1) / pageSize) * pageSize);
+      library = await request('/api/apps?limit=' + pageSize + '&offset=' + offset);
+    }
+    if (!Array.isArray(library.apps) || !Number.isInteger(library.total)) throw new Error('Invalid catalog.');
+    apps = library.apps;
+    storage.options[0].disabled = !library.flash;
+    storage.options[1].disabled = !library.tf;
+    if (preferTf && library.tf) storage.value = '1';
+    tfDetected = library.tfDetected;
+    byId('flashSpace').textContent = library.flashSpaceKnown
+      ? 'Internal flash · ' + displaySize(library.flashFree) + ' free of ' + displaySize(library.flashTotal)
+      : 'Internal flash space unavailable';
+    byId('tfSpace').textContent = library.tfSpaceKnown
+      ? 'TF card · ' + displaySize(library.tfFree) + ' free of ' + displaySize(library.tfTotal)
+      : library.tfDetected
+        ? 'TF card detected · Could not open the app library. Use FAT32 or format the card here.'
+        : 'No TF card detected · Insert a card and select Refresh';
+    if (library.tfBootMax && library.tf)
+      byId('tfSpace').textContent += ' · Max executable ' + displaySize(library.tfBootMax) + ' with an empty flash pool';
+    const list = byId('apps'), previous = target.value;
+    list.replaceChildren();
+    target.replaceChildren();
+    for (const app of apps) {
+      const row = document.createElement('li'), name = document.createElement('strong'), meta = document.createElement('small');
+      const location = app.store === 'FLASH' ? 'Internal flash' : 'SD card';
+      name.textContent = app.name;
+      meta.textContent = location + ' · ' + displaySize(app.size) + ' stored';
+      const details = document.createElement('div'), remove = document.createElement('button');
+      row.className = 'app-row';
+      remove.type = 'button';
+      remove.className = 'uninstall';
+      remove.textContent = 'Uninstall';
+      remove.setAttribute('aria-label', 'Uninstall ' + app.name);
+      remove.addEventListener('click', () => {
+        if (busy || loading || !confirm('Uninstall ' + app.name + ' from ' + location + ' and remove its saved settings?')) return;
+        update(byId('removeStatus'), () => request('/api/app-remove', {
+          method: 'POST',
+          headers: {'X-Filename': app.name, 'X-Storage': app.store === 'FLASH' ? '0' : '1'}
+        }), true);
+      });
+      details.append(name, meta);
+      row.append(details, remove);
+      list.append(row);
+      target.add(new Option(app.name + ' · ' + location, JSON.stringify([app.store, app.name])));
+    }
+    if (!apps.length) target.add(new Option('No apps on this page', ''));
+    if (Array.from(target.options).some(option => option.value === previous)) target.value = previous;
+    byId('pager').hidden = library.total <= pageSize;
+    byId('prev').disabled = offset === 0;
+    byId('next').disabled = offset + apps.length >= library.total;
+    byId('pageNumber').textContent = 'Page ' + (offset / pageSize + 1) + ' of ' + Math.max(1, Math.ceil(library.total / pageSize));
+    status(libraryStatus, (library.total ? library.total + ' installed' : 'No apps installed') +
+      ' · Flash ' + (library.flash ? 'ready' : 'unavailable') + ' · SD ' + (library.tf ? 'ready' : 'unavailable'));
+  } catch (error) {
+    tfDetected = false;
+    status(libraryStatus, 'Could not refresh the library. ' + (error.name === 'AbortError' ? 'The device did not respond.' : error.message) + ' Select Refresh to retry.', true);
+  } finally {
+    loading = false;
+    controls();
+  }
+}
+files.addEventListener('change', () => {
+  names.replaceChildren();
+  entries = Array.from(files.files, (file, index) => {
+    const group = document.createElement('div'), original = document.createElement('small'), title = document.createElement('label');
+    const field = document.createElement('div'), input = document.createElement('input'), suffix = document.createElement('span');
+    group.className = 'file';
+    field.className = 'name';
+    original.textContent = file.name + ' · ' + displaySize(file.size);
+    input.id = 'appName' + index;
+    input.type = 'text';
+    input.maxLength = 51;
+    input.required = true;
+    input.value = file.name.replace(/\.bin$/i, '').replace(/[^A-Za-z0-9 ._-]/g, '_').trim().slice(0, 51).trim() || 'App';
+    title.htmlFor = input.id;
+    title.textContent = 'Installed name';
+    suffix.textContent = '.bin';
+    field.append(input, suffix);
+    group.append(original, title, field);
+    names.append(group);
+    return {file, input};
+  });
+  status(installStatus, '');
+  progress.hidden = true;
+  controls();
+});
+/* Read only image and segment headers in the browser. The device verifies
+ * segment contents and hashes before publishing the install. */
+async function appImageLength(file, start, end) {
+  if (start < 0 || end - start < 288) return 0;
+  const header = new DataView(await file.slice(start, start + 288).arrayBuffer());
+  if (header.getUint8(0) !== 0xe9 || header.getUint16(12, true) !== 0x12 ||
+      header.getUint32(28, true) < 256 || header.getUint32(32, true) !== 0xabcd5432) return 0;
+  const segments = header.getUint8(1);
+  if (!segments || segments > 16) return 0;
+  let pos = start + 24;
+  for (let i = 0; i < segments; i++) {
+    if (pos + 8 > end) return 0;
+    const segment = new DataView(await file.slice(pos, pos + 8).arrayBuffer());
+    const length = segment.getUint32(4, true);
+    pos += 8;
+    if (!length || length > end - pos) return 0;
+    pos += length;
+  }
+  const finish = Math.ceil((pos - start + 1) / 16) * 16 + ((header.getUint8(23) & 1) ? 32 : 0);
+  return finish <= end - start ? finish : 0;
+}
+
+async function prepareApp(file) {
+  if (file.size < 288) throw new Error('Choose an ESP32-P4 app BIN.');
+  if (await appImageLength(file, 0, file.size)) return file;
+
+  const view = new DataView(await file.slice(0, 0x10c00).arrayBuffer());
+  const candidates = new Map();
+  // Raw merged files start at flash address 0. Some P4 exports omit
+  // the leading gap before the bootloader at flash address 0x2000.
+  for (const base of [0, 0x2000]) {
+    for (const table of [0x8000, 0x10000]) {
+      let i = table - base;
+      const entries = [];
+      let terminated = false;
+      for (const limit = Math.min(i + 0xc00, view.byteLength); i + 32 <= limit; i += 32) {
+        const magic = view.getUint16(i, true);
+        if (magic === 0xffff || magic === 0xebeb) { terminated = true; break; }
+        if (magic !== 0x50aa) break;
+        const type = view.getUint8(i + 2), subtype = view.getUint8(i + 3);
+        const address = view.getUint32(i + 4, true), size = view.getUint32(i + 8, true);
+        if (type !== 0 || (subtype !== 0 && (subtype < 0x10 || subtype > 0x1f)) ||
+            address % 0x10000 || address <= table || !size) continue;
+        entries.push({start: address - base, size, subtype});
+      }
+      if (!terminated) continue;
+      for (const {start, size, subtype} of entries) {
+        const length = await appImageLength(file, start, Math.min(file.size, start + size));
+        if (length) candidates.set(start, {start, length, subtype});
+      }
+    }
+  }
+  const ordered = [...candidates.values()].sort((a, b) => a.subtype - b.subtype);
+  if (!ordered.length) throw new Error('No compatible ESP32-P4 app was found in a standard partition table.');
+  if (ordered.length > 1 && ordered[0].subtype === ordered[1].subtype)
+    throw new Error('The merged file has more than one candidate app at the same priority.');
+  const {start, length} = ordered[0];
+  return file.slice(start, start + length, 'application/octet-stream');
+}
+
+function upload(file, url, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.timeout = 0;
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
+    xhr.upload.onprogress = event => {
+      if (url === '/api/upload' && event.lengthComputable) progress.value = 100 * event.loaded / event.total;
+    };
+    xhr.upload.onload = () => {
+      if (url === '/api/upload') status(installStatus, 'Upload sent. Verifying and saving the BIN…');
+    };
+    xhr.onload = () => {
+      let result;
+      try { result = JSON.parse(xhr.responseText); }
+      catch { reject(new Error('Unexpected response (HTTP ' + xhr.status + ').')); return; }
+      if (xhr.status >= 200 && xhr.status < 300 && result.ok) resolve(result);
+      else reject(new Error(result.message || 'Upload was rejected.'));
+    };
+    xhr.onerror = () => reject(new Error('Connection lost. Refresh the library to check the result.'));
+      xhr.send(file);
+  });
+}
+byId('installForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy || !entries.length || !selectedStorageReady()) return;
+  const queue = entries.map(({file, input}) => ({file, name: input.value.trim()}));
+  const invalid = queue.find(({file, name}) => !/^[A-Za-z0-9._-][A-Za-z0-9 ._-]{0,50}$/.test(name)
+    || file.size < 288);
+  if (invalid) {
+    status(installStatus, 'Use 1–51 letters, numbers, spaces, dots, underscores or hyphens per name. Choose an ESP32-P4 BIN.', true);
+    return;
+  }
+  if (new Set(queue.map(item => item.name.toLowerCase())).size !== queue.length) {
+    status(installStatus, 'Give each file a different installed name.', true);
+    return;
+  }
+  busy = true;
+  controls();
+  progress.hidden = false;
+  let installed = 0, lastResult = '';
+  try {
+    for (const {file, name} of queue) {
+      progress.value = 0;
+      status(installStatus, 'Installing ' + (installed + 1) + ' of ' + queue.length + ' · ' + name + '.bin');
+      const payload = storage.value === '1' ? file : await prepareApp(file);
+      lastResult = (await upload(payload, '/api/upload', {'X-Filename': encodeURIComponent(name + '.bin'), 'X-Storage': storage.value})).message;
+      entries[installed].input.closest('.file').remove();
+      installed++;
+    }
+    files.value = '';
+    status(installStatus, installed === 1 ? lastResult : 'Installed ' + installed + ' apps.' +
+      (storage.value === '1' ? ' TF apps need free internal flash to boot.' : ''));
+  } catch (error) {
+    status(installStatus, installed + ' installed. ' + queue[installed].name + '.bin: ' + error.message, true);
+  } finally {
+    entries = entries.slice(installed);
+    progress.hidden = true;
+    offset = 0;
+    await refresh();
+    busy = false;
+    controls();
+  }
+});
+async function update(node, work, refreshAfter = false) {
+  if (busy) return;
+  busy = true;
+  controls();
+  status(node, 'Working…');
+  try { status(node, (await work()).message); }
+  catch (error) { status(node, error.message, true); }
+  finally {
+    if (refreshAfter) await refresh();
+    busy = false;
+    controls();
+  }
+}
+storage.addEventListener('change', controls);
+byId('refresh').addEventListener('click', () => refresh(true));
+byId('formatTf').addEventListener('click', async () => {
+  if (busy || loading || !tfDetected ||
+      !confirm('Erase all files and saved app data on the inserted SD card and format it as FAT32?')) return;
+  const node = byId('formatStatus');
+  node.hidden = false;
+  busy = true;
+  controls();
+  status(node, 'Formatting the SD card…');
+  try {
+    const result = await request('/api/tf-format', {
+      method: 'POST',
+      headers: {'X-Confirm-Format': 'ERASE-FAT32'}
+    }, 120000);
+    status(node, result.message);
+  } catch (error) {
+    status(node, error.name === 'AbortError' ? 'The device did not respond. Select Refresh to check the card.' : error.message, true);
+  } finally {
+    offset = 0;
+    await refresh(true, true);
+    busy = false;
+    controls();
+  }
+});
+byId('prev').addEventListener('click', () => { if (!loading && !busy) { offset -= pageSize; refresh(); } });
+byId('next').addEventListener('click', () => { if (!loading && !busy) { offset += pageSize; refresh(); } });
+byId('updateApp').addEventListener('click', () => {
+  const app = apps[target.selectedIndex], file = byId('appFile').files[0], node = byId('appStatus');
+  if (!app || !file) { status(node, 'Select an installed app and its update file.', true); return; }
+  update(node, async () => upload(app.store === 'TF' ? file : await prepareApp(file), '/api/app-update', {'X-Filename': encodeURIComponent(app.name), 'X-Storage': app.store === 'FLASH' ? '0' : '1'}), true);
+});
+byId('updateLauncher').addEventListener('click', () => {
+  const file = byId('launcherFile').files[0], node = byId('launcherStatus');
+  if (!file) { status(node, 'Choose a launcher update file.', true); return; }
+  update(node, async () => upload(await prepareApp(file), '/api/launcher-update'), true);
+});
+byId('applyLauncher').addEventListener('click', () =>
+  update(byId('launcherStatus'), () => request('/api/launcher-update/apply', {method: 'POST'}, 60000)));
+refresh(true);
+</script>
+</body>
+</html>
