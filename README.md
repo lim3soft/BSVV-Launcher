@@ -6,6 +6,17 @@ Install apps through the HTTPS portal, browse them on the 480 × 800 Home screen
 
 Internal apps boot in place. The empty app pool provides 13.3125 MiB. TF card apps need enough contiguous internal space to stage their executable. See the [storage and migration guide](docs/direct-install-upgrade.md) for details.
 
+## Downloads
+
+[**Full 16 MB image**](https://github.com/lim3soft/BSVV-Launcher/releases/download/v0.4.8/BSVV_Launcher_P4C5_v3.2_v0.4.8_Full_16MB.bin) · [**Launcher patch**](https://github.com/lim3soft/BSVV-Launcher/releases/download/v0.4.8/BSVV_Launcher_P4C5_v3.2_v0.4.8_Patch_APP.bin) · [Release notes and checksums](https://github.com/lim3soft/BSVV-Launcher/releases/tag/v0.4.8)
+
+| Choose one | Installation |
+| --- | --- |
+| Fresh board | Flash **Full** at `0x0`. **Erases internal apps and settings.** |
+| Existing v0.4.x expanded launcher | Use **Patch** in **Update BSVV Launcher** or flash it at `0x20000` with full erase off. |
+
+Public images share a release-only Wi-Fi password and certificate key. Read the password on the Portal screen after upgrading. Use the portal in a trusted setting or build locally for unique credentials.
+
 ## Screenshots
 
 Saved 480 × 800 LVGL previews from the v0.4 series. App names, connection details and version labels are examples.
