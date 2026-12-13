@@ -1,0 +1,24 @@
+name: Publish firmware
+on:
+  push:
+    tags: ['v0.4.8']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'lim3soft/BSVV-Launcher' && github.ref == 'refs/tags/v0.4.8'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check files and create release
+        working-directory: firmware/v0.4.8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "BSVV Launcher v0.4.8 · KSDIY ESP32-P4/C5" \
+            --notes-file NOTES.md --latest ./*.bin SHA256SUMS

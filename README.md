@@ -6,6 +6,22 @@ Install apps through the HTTPS portal, browse them on the 480 × 800 Home screen
 
 Internal apps boot in place. The empty app pool provides 13.3125 MiB. TF card apps need enough contiguous internal space to stage their executable. See the [storage and migration guide](docs/direct-install-upgrade.md) for details.
 
+## Screenshots
+
+Saved 480 × 800 LVGL previews from the v0.4 series. App names, connection details and version labels are examples.
+
+| Home | Manage Apps | Boot progress |
+|:---:|:---:|:---:|
+| ![Home](docs/screenshots/02-app-grid.png) | ![Manage Apps](docs/screenshots/11-manage-bottom.png) | ![Boot progress](docs/screenshots/06-booting-app.png) |
+
+| PIN unlock | PIN settings | Change PIN |
+|:---:|:---:|:---:|
+| ![PIN unlock](docs/screenshots/01-pin-unlock.png) | ![PIN settings](docs/screenshots/04-pin-settings.png) | ![Change PIN](docs/screenshots/05-change-pin.png) |
+
+| More apps | Web portal | About |
+|:---:|:---:|:---:|
+| ![More apps](docs/screenshots/07-home-page-two.png) | ![Web portal](docs/screenshots/09-portal-credit.png) | ![About](docs/screenshots/08-about-credit.png) |
+
 ## Build
 
 Use ESP-IDF **v5.5.5** with ESP32-P4 tools and OpenSSL. From the repository root, activate ESP-IDF and generate the local HTTPS certificate once.
